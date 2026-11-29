@@ -2,9 +2,10 @@
 
 Coffee shop inventory tracker built with FastAPI and PostgreSQL
 
-***Currently in production ( internal tooling ) at [Saint Drogo's](https://saintdrogoscoffee.com) in Lowville, NY***
+***Currently in production ( internal tooling ) at [Saint Drogo's Coffee & Bakehouse](https://saintdrogoscoffee.com) in Lowville, NY***
 
-![The Drogo Slice scanner page in dark mode](slice.png)
+![The Drogo Slice login page](slice1.png)
+![The Drogo Slice scanner page in dark mode](slice2.png)
 
 
 ## Running locally (Docker installed and running)
@@ -40,3 +41,7 @@ its own inventory. There is one app service, not two: the second login just
 points at a different database, so nothing done under it can reach the
 production inventory at Saint Drogo's. Isolation is physical (separate
 databases), not a permissions check.
+
+## Suggestions
+
+1. **Big static pages:** each page in `app/static` runs about 850–1000 lines. Move the shared CSS and JS into common files.
