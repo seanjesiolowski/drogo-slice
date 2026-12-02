@@ -29,15 +29,6 @@ For subsequent sessions, just run `docker compose up` (no `--build` needed).
 docker compose exec api pytest
 ```
 
-## Rootlet environment
-
-The rootlet is a second login on this same app, backed by its own Postgres database.
-It is a full copy of Drogo Slice, not a cut-down one - same app, same features,
-its own inventory. There is one app service, not two: the second login just
-points at a different database, so nothing done under it can reach the
-production inventory at Saint Drogo's. Isolation is physical (separate
-databases), not a permissions check.
-
 ## Suggestions
 
 1. **Big static pages:** each page in `app/static` runs about 850–1000 lines. Move the shared CSS and JS into common files.
