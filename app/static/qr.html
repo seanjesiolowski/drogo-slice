@@ -2,7 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#f0ebe3">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#1a1512">
+<meta name="color-scheme" content="light dark">
 <title>Drogo Slice - QR Codes</title>
 <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 <style>
@@ -478,6 +481,7 @@ header nav { flex-wrap: wrap; row-gap: 8px; }
     nav .account-badge { font-size: 0.7rem; }
 }
 </style>
+<link rel="stylesheet" href="/static/theme.css">
 </head>
 <body>
 <div class="container">
@@ -624,7 +628,7 @@ async function loadItems() {
         items.sort(function(a, b) { return a.id - b.id; });
 
         grid.innerHTML = items.map(function(item) {
-            var dataUrl = makeQrDataUrl(item.id, 120);
+            var dataUrl = makeQrDataUrl(item.id, 300);
             var sel = selected.has(item.id) ? ' selected' : '';
             return '<div class="qr-item' + sel + '" id="qi-' + item.id + '" onclick="toggleSelect(' + item.id + ', event)">'
                 + '<div class="check" onclick="toggleSelect(' + item.id + ', event)">' + (selected.has(item.id) ? '\u2713' : '') + '</div>'
@@ -768,7 +772,7 @@ function printRange() {
 function openPrintWindow(labels) {
     // Generate QR data URLs for each label
     const cards = labels.map(l => {
-        const dataUrl = makeQrDataUrl(l.id, 150);
+        const dataUrl = makeQrDataUrl(l.id, 300);
         const nameHtml = l.label
             ? '<div class="label-name">' + esc(l.label) + '</div>'
             : '<div class="write-line"></div>';
