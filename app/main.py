@@ -26,6 +26,7 @@ from app.database import Base, async_session, engine, sessionmaker_for_name
 from app.dependencies import get_db
 from app.observability import init_sentry
 from app.models.category import Category
+from app.models.inventory_event import InventoryEvent
 from app.models.item import Item
 from app.routers import categories, digest, items, reports
 
@@ -284,6 +285,8 @@ async def download_backup(db: AsyncSession = Depends(get_db)):
         select(Item).options(selectinload(Item.category)).order_by(Item.id)
     )
 
+    event_rows = await db.execute(select(InventoryEvent).order_by(InventoryEvent.id))
+
     cats = [{"id": c.id, "name": c.name} for c in cat_rows.scalars().all()]
     items_list = [
         {
@@ -300,10 +303,28 @@ async def download_backup(db: AsyncSession = Depends(get_db)):
         for i in item_rows.scalars().all()
     ]
 
+    events_list = [
+        {
+            "id": e.id,
+            "kind": e.kind,
+            "item_id": e.item_id,
+            "previous_item_id": e.previous_item_id,
+            "item_name": e.item_name,
+            "category_id": e.category_id,
+            "quantity_before": e.quantity_before,
+            "quantity_after": e.quantity_after,
+            "delta": e.delta,
+            "par_level": e.par_level,
+            "occurred_at": e.occurred_at.isoformat(),
+        }
+        for e in event_rows.scalars().all()
+    ]
+
     backup = {
         "exported_at": datetime.now(timezone.utc).isoformat(),
         "categories": cats,
         "items": items_list,
+        "inventory_events": events_list,
     }
 
     timestamp = datetime.now(timezone.utc).strftime("%Y-%m-%d")
@@ -317,7 +338,7 @@ async def download_backup(db: AsyncSession = Depends(get_db)):
 
 @app.post("/api/reset")
 async def reset_database(confirm: str = "", db: AsyncSession = Depends(get_db)):
-    """Wipe all items and categories, reset ID sequences to 1.
+    """Wipe all items, categories and inventory history; reset ID sequences to 1.
 
     Requires ?confirm=RESET to guard against an accidental or leaked-credential call.
     """
@@ -329,12 +350,14 @@ async def reset_database(confirm: str = "", db: AsyncSession = Depends(get_db)):
                 "message": "Pass ?confirm=RESET to wipe all data.",
             },
         )
+    await db.execute(text("DELETE FROM inventory_events"))
     await db.execute(text("DELETE FROM items"))
     await db.execute(text("DELETE FROM categories"))
     conn = await db.connection()
     if conn.dialect.name == "postgresql":
         await db.execute(text("ALTER SEQUENCE items_id_seq RESTART WITH 1"))
         await db.execute(text("ALTER SEQUENCE categories_id_seq RESTART WITH 1"))
+        await db.execute(text("ALTER SEQUENCE inventory_events_id_seq RESTART WITH 1"))
     await db.commit()
     return {"status": "reset", "message": "All data wiped, IDs restart at 1"}
 

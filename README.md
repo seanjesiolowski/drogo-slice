@@ -29,6 +29,19 @@ For subsequent sessions, just run `docker compose up` (no `--build` needed).
 docker compose exec api pytest
 ```
 
+## Inventory history
+
+Every stock change is also written to the append-only `inventory_events` table, in the same transaction as the change itself (`app/events.py`):
+
+| kind | when | `delta` |
+|---|---|---|
+| `create` | item added | starting quantity |
+| `adjust` | quantity, par level or category changed (name/unit-only edits are not recorded) | `quantity_after - quantity_before` |
+| `reassign` | QR label number changed; the item's earlier events move to the new id | null |
+| `delete` | item removed; its history is kept | null |
+
+Each +/- tap in the UI is its own `adjust` event. The table has no foreign keys, so history outlives deleted items. `/api/backup` includes it, and `/api/reset` wipes it.
+
 ## Suggestions
 
 1. **Big static pages:** each page in `app/static` runs about 850–1000 lines. Move the shared CSS and JS into common files.

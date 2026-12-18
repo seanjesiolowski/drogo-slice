@@ -7,6 +7,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
 from app.dependencies import get_db
+from app.events import record_event
+from app.models.inventory_event import ADJUST, CREATE, DELETE, REASSIGN
 from app.models.item import Item
 from app.schemas.item import BIGINT_MAX, ItemCreate, ItemResponse, ItemUpdate
 
@@ -75,6 +77,12 @@ async def create_item(payload: ItemCreate, db: AsyncSession = Depends(get_db)):
     item = Item(**data)
     db.add(item)
     try:
+        # Flush first so an autoincremented id exists for the event row.
+        await db.flush()
+        record_event(
+            db, CREATE, item,
+            quantity_before=None, quantity_after=item.current_quantity,
+        )
         await db.commit()
         await db.refresh(item, attribute_names=["category"])
     except IntegrityError as e:
@@ -150,9 +158,19 @@ async def update_item(
     if item is None:
         raise HTTPException(status_code=404, detail="Item not found")
 
+    quantity_before = item.current_quantity
+    tracked_before = (item.current_quantity, item.par_level, item.category_id)
+
     update_data = payload.model_dump(exclude_unset=True)
     for field, value in update_data.items():
         setattr(item, field, value)
+
+    # Name/unit-only edits are not stock changes, so they get no event.
+    if (item.current_quantity, item.par_level, item.category_id) != tracked_before:
+        record_event(
+            db, ADJUST, item,
+            quantity_before=quantity_before, quantity_after=item.current_quantity,
+        )
 
     try:
         await db.commit()
@@ -195,6 +213,19 @@ async def reassign_item_id(
         text("UPDATE items SET id = :new_id WHERE id = :old_id"),
         {"new_id": new_id, "old_id": item_id},
     )
+    # Move the item's history to its new label. Otherwise a later item given
+    # the old label number would inherit this item's history.
+    await db.execute(
+        text("UPDATE inventory_events SET item_id = :new_id WHERE item_id = :old_id"),
+        {"new_id": new_id, "old_id": item_id},
+    )
+    record_event(
+        db, REASSIGN, item,
+        quantity_before=item.current_quantity,
+        quantity_after=item.current_quantity,
+        item_id=new_id,
+        previous_item_id=item_id,
+    )
     await db.commit()
 
     result = await db.execute(
@@ -221,5 +252,9 @@ async def delete_item(item_id: ItemId, db: AsyncSession = Depends(get_db)):
     if item is None:
         raise HTTPException(status_code=404, detail="Item not found")
 
+    record_event(
+        db, DELETE, item,
+        quantity_before=item.current_quantity, quantity_after=None,
+    )
     await db.delete(item)
     await db.commit()
