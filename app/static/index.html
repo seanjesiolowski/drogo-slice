@@ -332,6 +332,14 @@ body.dark .status-critical { color: #e05545; }
 
 body.dark .inv-row { border-bottom-color: #3b2f2f; }
 
+/* Stock summary under the All Items heading: visible even when collapsed */
+.stock-summary {
+    margin-top: 8px;
+    font-size: 0.9rem;
+    color: #6b5b4e;
+}
+body.dark .stock-summary { color: #a89a8a; }
+
 /* Filter bar */
 .filter-bar {
     display: flex;
@@ -594,10 +602,11 @@ header nav { flex-wrap: wrap; row-gap: 8px; }
 </div>
 
 <div class="card">
-    <h2 class="toggle-heading" onclick="toggleInventory()" id="invHeading">
+    <h2 class="toggle-heading open" onclick="toggleInventory()" id="invHeading">
         All Items <span class="toggle-chevron">&#9660;</span>
     </h2>
-    <div class="inv-collapsible" id="invCollapsible">
+    <p class="stock-summary" id="stockSummary" hidden></p>
+    <div class="inv-collapsible open" id="invCollapsible">
         <div class="filter-bar">
             <input type="search" class="filter-search" id="itemSearch" placeholder="Search name, category or #ID" oninput="setSearch()" autocomplete="off" aria-label="Search items">
             <button class="filter-pill pill-active" id="fAll" onclick="setStockFilter('all')">All</button>
@@ -779,7 +788,28 @@ async function loadInventory() {
         return;
     }
     populateCategoryFilter();
+    renderSummary();
     renderInventory();
+}
+
+// One line answering "what needs restocking?" without any taps.
+function renderSummary() {
+    const el = document.getElementById('stockSummary');
+    const counts = { critical: 0, low: 0, ok: 0 };
+    allItems.forEach(it => { counts[getItemStatus(it).status]++; });
+
+    const parts = [];
+    if (counts.critical) parts.push(`<span class="status-critical">${counts.critical} critical</span>`);
+    if (counts.low) parts.push(`<span class="status-low">${counts.low} low</span>`);
+
+    if (!allItems.length) {
+        el.textContent = 'No items yet';
+    } else if (!parts.length) {
+        el.innerHTML = `<span class="status-ok">All ${counts.ok} items stocked</span>`;
+    } else {
+        el.innerHTML = parts.join(' &middot; ') + ` &middot; ${counts.ok} OK`;
+    }
+    el.hidden = false;
 }
 
 function populateCategoryFilter() {

@@ -22,6 +22,20 @@ input.filter-search{flex:1 1 100%;width:100%;min-width:0;margin:0;padding:7px 14
 input.filter-search:focus{outline:none;border-color:#3b2f2f}
 body.dark input.filter-search{color:#c4b5a4;border-color:#4a3f35;background:transparent}
 body.dark input.filter-search:focus{border-color:#e8e0d4}
+/* Readable stock info: every value here is >= 4.5:1 (WCAG AA) on both the card
+   and row backgrounds. Listed selectors match the page rules they replace. */
+.item-meta,.inv-info .item-meta,.entry-meta{color:#6b5b4e}
+body.dark .item-meta,body.dark .inv-info .item-meta,body.dark .entry-meta{color:#a89a8a}
+.status-ok{color:#3f6e35}
+.status-low{color:#8a6100}
+body.dark .status-critical{color:#ec6a5a}
+.filter-pill{color:#6b5b4e}
+/* Dark pills are outlined like light ones; without the transparent background
+   the generic dark button rule paints them cream. */
+body.dark .filter-pill{color:#a09585;background:transparent}
+/* Selected Low/Critical pills keep their fill and white text in dark mode */
+body.dark .filter-pill.pill-low{background:#b8860b;border-color:#b8860b;color:#fff}
+body.dark .filter-pill.pill-critical{background:#b5372a;border-color:#b5372a;color:#fff}
 .modal-overlay{padding:calc(16px + env(safe-area-inset-top,0px)) calc(16px + env(safe-area-inset-right,0px)) calc(16px + env(safe-area-inset-bottom,0px)) calc(16px + env(safe-area-inset-left,0px))}
 .modal{box-shadow:0 12px 40px rgba(28,18,12,.28),0 2px 8px rgba(28,18,12,.12)}
 .card{box-shadow:0 1px 2px rgba(59,47,47,.05),0 8px 24px rgba(59,47,47,.04)}
