@@ -280,65 +280,192 @@ body.dark .status-ok { color: #6abf5e; }
 body.dark .status-low { color: #d4a017; }
 body.dark .status-critical { color: #e05545; }
 
-/* Inventory list */
+/* Inventory rows: three zones -- identity | status | stepper.
+   Named grid areas let the same markup reflow to two lines on phones and in
+   the scan modal (.compact) without changing the HTML. */
 .inv-row {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 84px auto;
+    grid-template-areas: "name status stepper" "meta status stepper";
     align-items: center;
-    gap: 10px;
-    padding: 8px 0;
+    column-gap: 12px;
+    padding: 10px 0;
     border-bottom: 1px solid #ddd5c8;
+    text-align: left;
 }
 .inv-row:last-child { border-bottom: none; }
+/* No pack size: the name centres in the full row height */
+.inv-row.no-meta { grid-template-areas: "name status stepper" "name status stepper"; }
 
-.inv-pm {
-    display: flex;
-    flex-direction: column;
-    flex-shrink: 0;
-}
-
-.inv-pm button {
-    width: 36px;
-    height: 32px;
-    font-size: 1.1rem;
-    font-weight: 700;
-    padding: 0;
-    min-height: auto;
-    border-radius: 0;
-    line-height: 1;
-}
-
-.inv-pm button:first-child { border-radius: 6px 6px 0 0; }
-.inv-pm button:last-child { border-radius: 0 0 6px 6px; }
-
-.inv-info {
-    flex: 1;
-    text-align: left;
+.inv-name {
+    grid-area: name;
+    align-self: end;
     min-width: 0;
+    font-size: 0.98rem;
+    font-weight: 500;
+    letter-spacing: 0.02em;
+    color: #3b2f2f;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
+.inv-row.no-meta .inv-name { align-self: center; }
 
-.inv-info .item-name {
-    font-size: 1rem;
-    font-weight: 700;
-    margin-bottom: 2px;
+.inv-meta {
+    grid-area: meta;
+    align-self: start;
+    min-width: 0;
+    font-size: 0.78rem;
+    color: #6b5b4e;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
 }
 
-.inv-info .item-meta {
-    font-size: 0.78rem;
-    color: #8a7b6e;
+/* OK stays quiet; LOW/CRITICAL get an outline so they stand out. The outline
+   (not a tinted fill) keeps the text at the AA contrast set in theme.css. */
+.inv-status {
+    grid-area: status;
+    justify-self: start;
+    font-size: 0.72rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    white-space: nowrap;
+}
+.inv-status.status-low,
+.inv-status.status-critical {
+    font-weight: 700;
+    border: 1px solid currentColor;
+    border-radius: 4px;
+    padding: 2px 6px;
+}
+
+.inv-stepper {
+    grid-area: stepper;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.inv-stepper button.step {
+    width: 36px;
+    height: 36px;
+    min-height: 36px;
+    padding: 0;
+    background: #f0ebe3;
+    color: #3b2f2f;
+    border: 1px solid #c4b5a4;
+    border-radius: 6px;
+    font-size: 1.15rem;
+    font-weight: 600;
+    line-height: 1;
+}
+.inv-stepper button.step:hover { background: #e8e0d4; }
+.inv-stepper button.step:active { background: #ddd5c8; }
+
+/* Fixed-width halves around the slash + tabular digits keep every row's
+   counts in the same columns. */
+.inv-count {
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    font-size: 0.95rem;
+}
+.inv-count .cur {
+    display: inline-block;
+    min-width: 3ch;
+    text-align: right;
+    font-weight: 700;
+    color: #2c2420;
+}
+.inv-count .par {
+    display: inline-block;
+    min-width: 5ch;
+    margin-left: 0.3em;
+    text-align: left;
+    color: #6b5b4e;
+}
+
+/* Two-line layout: name + status on top, pack size + stepper below */
+.inv-row.compact,
+.inv-row.compact.no-meta {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name status" "meta stepper";
+    row-gap: 6px;
+}
+.inv-row.compact .inv-status { justify-self: end; }
+/* The scan modal shows a single item, so its name may wrap instead of truncating */
+.inv-row.compact .inv-name { white-space: normal; }
+.inv-row.compact .inv-name,
+.inv-row.compact .inv-meta { align-self: center; }
+
+@media (max-width: 639px) {
+    .inv-row,
+    .inv-row.no-meta {
+        grid-template-columns: minmax(0, 1fr) auto;
+        grid-template-areas: "name status" "meta stepper";
+        row-gap: 6px;
+    }
+    .inv-status { justify-self: end; }
+    .inv-name,
+    .inv-meta { align-self: center; }
+}
+
+@media (max-width: 639px), (pointer: coarse) {
+    .inv-stepper button.step { width: 40px; height: 40px; min-height: 40px; }
 }
 
 body.dark .inv-row { border-bottom-color: #3b2f2f; }
+body.dark .inv-name { color: #e2c4a0; }
+body.dark .inv-meta { color: #a89a8a; }
+body.dark .inv-status.status-ok { color: #7fa870; }
+body.dark .inv-stepper button.step { background: #1a1512; color: #e8e0d4; border-color: #5a4c40; }
+body.dark .inv-stepper button.step:hover { background: #3b2f2f; }
+body.dark .inv-stepper button.step:active { background: #4a3f35; }
+body.dark .inv-count .cur { color: #f0ebe3; }
+body.dark .inv-count .par { color: #a89a8a; }
 
-/* Stock summary under the All Items heading: visible even when collapsed */
+/* Compact scanner bar: label left, primary action right */
+.card.scan-card { padding: 12px 16px; text-align: left; }
+.scan-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+.card .scan-bar h2 { margin: 0; padding: 0; border: none; }
+.scan-bar .btn-group { margin: 0; }
+/* The reader only takes space (and shows its border) while the camera runs */
+.scan-card #qr-reader:empty { display: none; }
+.scan-card #qr-reader { margin-top: 12px; }
+
+/* Stock summary under the All Items heading: visible even when collapsed.
+   Each count is a button that applies the matching status filter. */
 .stock-summary {
-    margin-top: 8px;
+    margin-top: 6px;
     font-size: 0.9rem;
     color: #6b5b4e;
 }
 body.dark .stock-summary { color: #a89a8a; }
+
+.stock-summary button.summary-link {
+    background: none;
+    border: none;
+    color: inherit;
+    font: inherit;
+    font-weight: 600;
+    width: auto;
+    min-height: auto;
+    padding: 2px 4px;
+    display: inline;
+    border-radius: 4px;
+    cursor: pointer;
+    text-decoration: underline;
+    text-decoration-color: transparent;
+    text-underline-offset: 3px;
+}
+.stock-summary button.summary-link:hover { background: none; text-decoration-color: currentColor; }
+body.dark .stock-summary button.summary-link,
+body.dark .stock-summary button.summary-link:hover { background: none; color: inherit; }
 
 /* Filter bar */
 .filter-bar {
@@ -391,6 +518,14 @@ body.dark .stock-summary { color: #a89a8a; }
 }
 
 .filter-select:focus { outline: none; border-color: #3b2f2f; }
+
+/* Category dropdown sizes to its content instead of filling the row */
+.filter-bar .filter-select {
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 9.5rem;
+    max-width: 14rem;
+}
 
 body.dark .filter-pill { color: #6b5b4e; border-color: #4a3f35; }
 body.dark .filter-pill:hover { background: #2c2420; color: #c4b5a4; border-color: #6b5b4e; }
@@ -584,11 +719,13 @@ header nav { flex-wrap: wrap; row-gap: 8px; }
     </nav>
 </header>
 
-<div class="card">
-    <h2>Scan Item</h2>
-    <div class="btn-group">
-        <button id="startBtn" onclick="startScanner()">Start Scanner</button>
-        <button id="stopBtn" class="secondary" onclick="stopScanner()" style="display:none;">Stop</button>
+<div class="card scan-card">
+    <div class="scan-bar">
+        <h2>Scan Item</h2>
+        <div class="btn-group">
+            <button id="startBtn" onclick="startScanner()">Start Scanner</button>
+            <button id="stopBtn" class="secondary" onclick="stopScanner()" style="display:none;">Stop</button>
+        </div>
     </div>
     <div id="qr-reader"></div>
 </div>
@@ -603,7 +740,7 @@ header nav { flex-wrap: wrap; row-gap: 8px; }
 
 <div class="card">
     <h2 class="toggle-heading open" onclick="toggleInventory()" id="invHeading">
-        All Items <span class="toggle-chevron">&#9660;</span>
+        All Items <span class="toggle-chevron" id="invChevron" role="img" aria-label="Collapse item list">&#9660;</span>
     </h2>
     <p class="stock-summary" id="stockSummary" hidden></p>
     <div class="inv-collapsible open" id="invCollapsible">
@@ -698,21 +835,9 @@ async function onScan(text) {
     }
 }
 
-function showItem(item, cls, lbl) {
-    document.getElementById('resultContent').innerHTML = `
-        <div class="inv-row" style="border-bottom:none;">
-            <div class="inv-pm">
-                <button onclick="bump(${item.id},1,${item.current_quantity})">+</button>
-                <button onclick="bump(${item.id},-1,${item.current_quantity})">−</button>
-            </div>
-            <div class="inv-info">
-                <div class="item-name">#${item.id} — ${esc(item.name)}</div>
-                <div class="item-meta">
-                    <strong>${item.current_quantity}</strong> / ${item.par_level} ${esc(item.unit)}
-                    &middot; <span class="${cls}">${lbl}</span>
-                </div>
-            </div>
-        </div>
+function showItem(item) {
+    document.getElementById('resultContent').innerHTML =
+        rowHtml(item, 'bump', `#${item.id} — ${esc(item.name)}`, true) + `
         <div class="qty-controls">
             <input type="number" id="qtyIn" value="${item.current_quantity}">
             <button onclick="setQty(${item.id})" style="min-height:38px;padding:8px 14px;">Set</button>
@@ -758,6 +883,39 @@ function esc(s) {
     return d.innerHTML;
 }
 
+// For text placed inside a double-quoted HTML attribute.
+function escAttr(s) {
+    return esc(s).replace(/"/g, '&quot;');
+}
+
+// Display only: "Ream (50)" -> "Ream of 50". The stored unit is unchanged;
+// units without a pack size ("gal") are shown as-is.
+function formatUnit(unit) {
+    const u = (unit || '').trim();
+    const m = /^(.*\S)\s*\((\d+(?:\.\d+)?)\)$/.exec(u);
+    return m ? `${m[1]} of ${m[2]}` : u;
+}
+
+// One inventory row: identity | status | [ - ] count / par [ + ].
+// onBump names the existing handler to call (invBump for the list, bump in
+// the scan modal); compact forces the two-line layout.
+function rowHtml(it, onBump, label, compact) {
+    const { cls, lbl } = getItemStatus(it);
+    const meta = formatUnit(it.unit);
+    const name = escAttr(it.name);
+    const classes = 'inv-row' + (meta ? '' : ' no-meta') + (compact ? ' compact' : '');
+    return `<div class="${classes}">
+        <div class="inv-name">${label}</div>
+        ${meta ? `<div class="inv-meta">${esc(meta)}</div>` : ''}
+        <span class="inv-status ${cls}">${lbl}</span>
+        <div class="inv-stepper">
+            <button class="step" aria-label="Decrease ${name}" onclick="${onBump}(${it.id},-1,${it.current_quantity})">−</button>
+            <span class="inv-count"><span class="cur">${it.current_quantity}</span><span class="par">/ ${it.par_level}</span></span>
+            <button class="step" aria-label="Increase ${name}" onclick="${onBump}(${it.id},1,${it.current_quantity})">+</button>
+        </div>
+    </div>`;
+}
+
 let allItems = [];
 let filterLow = false;
 let filterCritical = false;
@@ -798,18 +956,31 @@ function renderSummary() {
     const counts = { critical: 0, low: 0, ok: 0 };
     allItems.forEach(it => { counts[getItemStatus(it).status]++; });
 
+    const link = (type, cls, text) =>
+        `<button class="summary-link" onclick="filterByStatus('${type}')"><span class="${cls}">${text}</span></button>`;
+
     const parts = [];
-    if (counts.critical) parts.push(`<span class="status-critical">${counts.critical} critical</span>`);
-    if (counts.low) parts.push(`<span class="status-low">${counts.low} low</span>`);
+    if (counts.critical) parts.push(link('critical', 'status-critical', `${counts.critical} critical`));
+    if (counts.low) parts.push(link('low', 'status-low', `${counts.low} low`));
 
     if (!allItems.length) {
         el.textContent = 'No items yet';
     } else if (!parts.length) {
-        el.innerHTML = `<span class="status-ok">All ${counts.ok} items stocked</span>`;
+        el.innerHTML = link('all', 'status-ok', `All ${counts.ok} items stocked`);
     } else {
-        el.innerHTML = parts.join(' &middot; ') + ` &middot; ${counts.ok} OK`;
+        el.innerHTML = parts.join(' &middot; ') + ' &middot; ' + link('all', '', `${counts.ok} OK`);
     }
     el.hidden = false;
+}
+
+// Summary links show exactly one status (or all), and open the list if it
+// was collapsed. Same filter state the pills use.
+function filterByStatus(type) {
+    filterLow = type === 'low';
+    filterCritical = type === 'critical';
+    updateFilterPills();
+    renderInventory();
+    if (!document.getElementById('invCollapsible').classList.contains('open')) toggleInventory();
 }
 
 function populateCategoryFilter() {
@@ -844,22 +1015,7 @@ function renderInventory() {
         return;
     }
 
-    list.innerHTML = items.map(it => {
-        const { cls, lbl } = getItemStatus(it);
-        return `<div class="inv-row">
-            <div class="inv-pm">
-                <button onclick="invBump(${it.id},1,${it.current_quantity})">+</button>
-                <button onclick="invBump(${it.id},-1,${it.current_quantity})">−</button>
-            </div>
-            <div class="inv-info">
-                <div class="item-name">${esc(it.name)}</div>
-                <div class="item-meta">
-                    <strong>${it.current_quantity}</strong> / ${it.par_level} ${esc(it.unit)}
-                    &middot; <span class="${cls}">${lbl}</span>
-                </div>
-            </div>
-        </div>`;
-    }).join('');
+    list.innerHTML = items.map(it => rowHtml(it, 'invBump', esc(it.name))).join('');
 }
 
 function setStockFilter(type) {
@@ -904,6 +1060,7 @@ function toggleInventory() {
     const panel = document.getElementById('invCollapsible');
     const open = panel.classList.toggle('open');
     heading.classList.toggle('open', open);
+    document.getElementById('invChevron').setAttribute('aria-label', open ? 'Collapse item list' : 'Expand item list');
 }
 
 loadInventory();
