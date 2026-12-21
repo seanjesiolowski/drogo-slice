@@ -599,6 +599,7 @@ header nav { flex-wrap: wrap; row-gap: 8px; }
     </h2>
     <div class="inv-collapsible" id="invCollapsible">
         <div class="filter-bar">
+            <input type="search" class="filter-search" id="itemSearch" placeholder="Search name, category or #ID" oninput="setSearch()" autocomplete="off" aria-label="Search items">
             <button class="filter-pill pill-active" id="fAll" onclick="setStockFilter('all')">All</button>
             <button class="filter-pill" id="fLow" onclick="setStockFilter('low')">Low</button>
             <button class="filter-pill" id="fCritical" onclick="setStockFilter('critical')">Critical</button>
@@ -752,6 +753,22 @@ let allItems = [];
 let filterLow = false;
 let filterCritical = false;
 let filterCategory = '';
+let searchQuery = '';
+
+// Matches name or category (case-insensitive substring) or the item ID,
+// which is the QR label number; a leading '#' is ignored.
+function matchesSearch(it, q) {
+    if (!q) return true;
+    const idQ = q.replace(/^#/, '');
+    if (idQ && String(it.id) === idQ) return true;
+    if (it.name.toLowerCase().includes(q)) return true;
+    return !!(it.category && it.category.name.toLowerCase().includes(q));
+}
+
+function setSearch() {
+    searchQuery = document.getElementById('itemSearch').value.trim().toLowerCase();
+    renderInventory();
+}
 
 async function loadInventory() {
     try {
@@ -777,7 +794,7 @@ function populateCategoryFilter() {
 function renderInventory() {
     const list = document.getElementById('inventoryList');
 
-    let items = allItems;
+    let items = allItems.filter(it => matchesSearch(it, searchQuery));
 
     if (filterCategory) {
         items = items.filter(it => it.category && String(it.category.id) === filterCategory);

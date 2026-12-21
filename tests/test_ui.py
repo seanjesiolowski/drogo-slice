@@ -86,3 +86,14 @@ async def test_manage_has_scan_link(client: AsyncClient):
     text = resp.text
     # Should have nav link back to scanner
     assert "href=\"/\"" in text or "/</a>" in text
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("path", ["/", "/manage"])
+async def test_item_list_has_search(client: AsyncClient, path: str):
+    """Happy path: both item lists have a search box wired to the filter."""
+    resp = await client.get(path)
+    assert resp.status_code == 200
+    text = resp.text
+    assert 'id="itemSearch"' in text
+    assert "matchesSearch" in text
