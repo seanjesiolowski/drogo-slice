@@ -2,8 +2,6 @@
 
 Coffee shop inventory tracker ( internal tooling ) built with FastAPI and PostgreSQL - currently in production with [Saint Drogo's Coffee & Bakehouse](https://saintdrogoscoffee.com) in Lowville, NY
 
-![light mode image](docs/light-mode.png)
-
 ## Running locally (Docker installed and running)
 
 ```bash
