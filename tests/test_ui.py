@@ -97,3 +97,45 @@ async def test_item_list_has_search(client: AsyncClient, path: str):
     text = resp.text
     assert 'id="itemSearch"' in text
     assert "matchesSearch" in text
+
+
+@pytest.mark.asyncio
+async def test_root_has_stock_summary(client: AsyncClient):
+    """Happy path: home shows a stock summary and the list starts expanded."""
+    resp = await client.get("/")
+    assert resp.status_code == 200
+    text = resp.text
+    assert 'id="stockSummary"' in text
+    assert "renderSummary" in text
+    assert 'class="inv-collapsible open" id="invCollapsible"' in text
+
+
+@pytest.mark.asyncio
+async def test_root_summary_counts_filter_list(client: AsyncClient):
+    """Happy path: summary counts are buttons that filter the list by status."""
+    resp = await client.get("/")
+    assert resp.status_code == 200
+    text = resp.text
+    assert "function filterByStatus" in text
+    assert 'class="summary-link"' in text
+
+
+@pytest.mark.asyncio
+async def test_root_item_rows_have_stepper(client: AsyncClient):
+    """Happy path: item rows have an accessible -/+ quantity stepper."""
+    resp = await client.get("/")
+    assert resp.status_code == 200
+    text = resp.text
+    assert 'class="inv-stepper"' in text
+    assert 'aria-label="Decrease ${name}"' in text
+    assert 'aria-label="Increase ${name}"' in text
+
+
+@pytest.mark.asyncio
+async def test_root_formats_pack_sizes(client: AsyncClient):
+    """Happy path: pack-size units are displayed as 'Ream of 50'."""
+    resp = await client.get("/")
+    assert resp.status_code == 200
+    text = resp.text
+    assert "function formatUnit" in text
+    assert "of ${m[2]}" in text
