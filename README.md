@@ -1,45 +1,35 @@
 # Drogo Slice
 
-Coffee shop inventory tracker ( internal tooling ) built with FastAPI and PostgreSQL - currently in production with [Saint Drogo's Coffee & Bakehouse](https://saintdrogoscoffee.com) in Lowville, NY
+**Scan a shelf label, update the count, see what needs restocking.**
 
-## Running locally (Docker installed and running)
+An internal inventory tracker for coffee shops, in production at [Saint Drogo's Coffee & Bakehouse](https://saintdrogoscoffee.com) in Lowville, NY.
+
+![Drogo Slice home screen, with a QR scanner button and a searchable stock list](drogo-slice.jpg)
+
+## What it does
+
+- **Scan to update:** open an item by scanning its QR label, then adjust the count.
+- **Spot shortages:** items are flagged *Low* or *Critical* against their target (par) level.
+- **Print labels:** make QR labels for existing items, or print blanks ahead of time.
+- **Email a digest:** send a summary of everything that needs restocking.
+- **Keep a history:** every stock change is recorded, and all data can be exported as JSON.
+
+## Quick start
+
+With Docker running:
 
 ```bash
 docker compose up --build
 ```
 
-App runs at `http://localhost:8000`. API docs at `/docs`.
+Open <http://localhost:8000> and sign in with `admin` / `changeme`. These are local defaults, so change them before deploying.
 
-## Development workflow
+## Built with
 
-The Docker setup supports **hot-reloading** - edit code in VS Code and changes appear automatically without rebuilding.
+FastAPI, PostgreSQL and plain HTML/JavaScript, packaged with Docker and configured for Railway.
 
-1. Start the stack once: `docker compose up --build`
-2. Edit code in VS Code - files sync into the container via a volume mount
-3. Uvicorn detects changes and auto-restarts the API
-4. Only rebuild (`docker compose up --build`) when you change `requirements.txt`
+## More
 
-For subsequent sessions, just run `docker compose up` (no `--build` needed).
-
-## Testing
-
-```bash
-docker compose exec api pytest
-```
-
-## Inventory history
-
-Every stock change is also written to the append-only `inventory_events` table, in the same transaction as the change itself (`app/events.py`):
-
-| kind | when | `delta` |
-|---|---|---|
-| `create` | item added | starting quantity |
-| `adjust` | quantity, par level or category changed (name/unit-only edits are not recorded) | `quantity_after - quantity_before` |
-| `reassign` | QR label number changed; the item's earlier events move to the new id | null |
-| `delete` | item removed; its history is kept | null |
-
-Each +/- tap in the UI is its own `adjust` event. The table has no foreign keys, so history outlives deleted items. `/api/backup` includes it, and `/api/reset` wipes it.
-
-## Suggestions
-
-1. **Big static pages:** each page in `app/static` runs about 850–1000 lines. Move the shared CSS and JS into common files.
+- [Development guide](DEVELOPMENT.md): workflow, configuration, tests and inventory history
+- [Third-party notices](THIRD_PARTY_NOTICES.md)
+- [MIT License](LICENSE)
