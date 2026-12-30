@@ -419,3 +419,35 @@ async def test_update_item_invalid_category_id(client: AsyncClient, category_id:
     response = await client.patch(f"/api/items/{item_id}", json={"category_id": 99999})
     assert response.status_code == 400
     assert "Category ID" in response.json()["detail"] or "does not exist" in response.json()["detail"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("quantity", [0, 2.5])
+async def test_update_item_quantity_only_zero_and_decimal(
+    client: AsyncClient, category_id: int, quantity: float
+):
+    """A quantity-only PATCH (incl. 0 and decimals) leaves other fields alone."""
+    create = await client.post(
+        "/api/items/",
+        json={
+            "name": "Cups",
+            "unit": "Sleeve (50)",
+            "current_quantity": 5.0,
+            "par_level": 10.0,
+            "category_id": category_id,
+        },
+    )
+    item_id = create.json()["id"]
+
+    response = await client.patch(
+        f"/api/items/{item_id}", json={"current_quantity": quantity}
+    )
+    assert response.status_code == 200
+
+    # Re-read so the assertions cover what was persisted.
+    data = (await client.get(f"/api/items/{item_id}")).json()
+    assert data["current_quantity"] == quantity
+    assert data["name"] == "Cups"
+    assert data["unit"] == "Sleeve (50)"
+    assert data["par_level"] == 10.0
+    assert data["category_id"] == category_id

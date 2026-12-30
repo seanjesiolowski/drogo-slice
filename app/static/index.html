@@ -217,6 +217,7 @@ input[type=number] {
     font-family: inherit;
     text-align: center;
     background: #fff;
+    color: #2c2420;
 }
 
 input[type=number]:focus {
@@ -385,6 +386,16 @@ body.dark .status-critical { color: #e05545; }
     color: #6b5b4e;
 }
 
+/* In the list the count is a button that opens the Edit Quantity modal */
+.inv-stepper button.inv-count {
+    display: inline-block;
+    min-height: 36px;
+    padding: 0 4px;
+    background: transparent;
+    font-weight: 400;
+}
+.inv-stepper button.inv-count:hover { background: #e8e0d4; }
+
 /* Two-line layout: name + status on top, pack size + stepper below */
 .inv-row.compact,
 .inv-row.compact.no-meta {
@@ -412,6 +423,7 @@ body.dark .status-critical { color: #e05545; }
 
 @media (max-width: 639px), (pointer: coarse) {
     .inv-stepper button.step { width: 40px; height: 40px; min-height: 40px; }
+    .inv-stepper button.inv-count { min-height: 40px; }
 }
 
 body.dark .inv-row { border-bottom-color: #3b2f2f; }
@@ -421,6 +433,7 @@ body.dark .inv-status.status-ok { color: #7fa870; }
 body.dark .inv-stepper button.step { background: #1a1512; color: #e8e0d4; border-color: #5a4c40; }
 body.dark .inv-stepper button.step:hover { background: #3b2f2f; }
 body.dark .inv-stepper button.step:active { background: #4a3f35; }
+body.dark .inv-stepper button.inv-count:hover { background: #3b2f2f; }
 body.dark .inv-count .cur { color: #f0ebe3; }
 body.dark .inv-count .par { color: #a89a8a; }
 
@@ -737,6 +750,14 @@ header nav { flex-wrap: wrap; row-gap: 8px; }
     </div>
 </div>
 
+<div class="modal-overlay" id="qtyModal" onclick="if(event.target===this)closeQtyModal()">
+    <div class="modal">
+        <button class="modal-close" onclick="closeQtyModal()" aria-label="Close"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="3" x2="13" y2="13"/><line x1="13" y1="3" x2="3" y2="13"/></svg></button>
+        <h2>Edit Quantity</h2>
+        <div id="qtyModalContent"></div>
+    </div>
+</div>
+
 <div class="card">
     <h2 class="toggle-heading open" onclick="toggleInventory()" id="invHeading">
         All Items <span class="toggle-chevron" id="invChevron" role="img" aria-label="Collapse item list">&#9660;</span>
@@ -848,6 +869,40 @@ function closeModal() {
     document.getElementById('scanModal').classList.remove('active');
 }
 
+function openQtyModal(id) {
+    const item = allItems.find(it => it.id === id);
+    if (!item) return;
+    // step="any" allows decimals; submitting the form lets Enter save too.
+    document.getElementById('qtyModalContent').innerHTML = `
+        <p>${esc(item.name)}</p>
+        <form class="qty-controls" onsubmit="saveQty(${item.id}); return false;">
+            <input type="number" id="qtyEdit" min="0" step="any" value="${item.current_quantity}" aria-label="Current quantity">
+            <button type="submit">Save</button>
+        </form>`;
+    document.getElementById('qtyModal').classList.add('active');
+    document.getElementById('qtyEdit').select();
+}
+
+function closeQtyModal() {
+    document.getElementById('qtyModal').classList.remove('active');
+}
+
+async function saveQty(id) {
+    const qty = parseFloat(document.getElementById('qtyEdit').value);
+    if (isNaN(qty) || qty < 0) { alert('Enter a valid quantity'); return; }
+
+    try {
+        const res = await fetch('/api/items/' + id, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ current_quantity: qty })
+        });
+        if (!res.ok) { alert('Could not save quantity'); return; }
+    } catch { alert('Network error'); return; }
+    closeQtyModal();
+    loadInventory();
+}
+
 async function bump(id, delta, current) {
     await fetch('/api/items/' + id, {
         method: 'PATCH',
@@ -897,19 +952,23 @@ function formatUnit(unit) {
 
 // One inventory row: identity | status | [ - ] count / par [ + ].
 // onBump names the existing handler to call (invBump for the list, bump in
-// the scan modal); compact forces the two-line layout.
+// the scan modal); compact forces the two-line layout. The count opens the
+// Edit Quantity modal, except in the scan modal, which has its own input.
 function rowHtml(it, onBump, label, compact) {
     const { cls, lbl } = getItemStatus(it);
     const meta = formatUnit(it.unit);
     const name = escAttr(it.name);
     const classes = 'inv-row' + (meta ? '' : ' no-meta') + (compact ? ' compact' : '');
+    const count = `<span class="cur">${it.current_quantity}</span><span class="par">/ ${it.par_level}</span>`;
     return `<div class="${classes}">
         <div class="inv-name">${label}</div>
         ${meta ? `<div class="inv-meta">${esc(meta)}</div>` : ''}
         <span class="inv-status ${cls}">${lbl}</span>
         <div class="inv-stepper">
             <button class="step" aria-label="Decrease ${name}" onclick="${onBump}(${it.id},-1,${it.current_quantity})">−</button>
-            <span class="inv-count"><span class="cur">${it.current_quantity}</span><span class="par">/ ${it.par_level}</span></span>
+            ${compact
+                ? `<span class="inv-count">${count}</span>`
+                : `<button class="inv-count" aria-label="Edit quantity of ${name}: ${it.current_quantity} of ${it.par_level}" onclick="openQtyModal(${it.id})">${count}</button>`}
             <button class="step" aria-label="Increase ${name}" onclick="${onBump}(${it.id},1,${it.current_quantity})">+</button>
         </div>
     </div>`;
